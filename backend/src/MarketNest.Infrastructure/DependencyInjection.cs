@@ -11,11 +11,24 @@ namespace MarketNest.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    /// <param name="databaseProvider">"SqlServer" (the default, for local development and tests) or "Postgres".</param>
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string? databaseProvider = null)
     {
-        // Configuration is read when the options are first used, not here, so test hosts can override it.
-        services.AddDbContext<AppDbContext>((sp, options) =>
-            options.UseSqlServer(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default")));
+        // The connection string is read when the options are first used, not here, so test hosts can override it.
+        static string? ConnectionString(IServiceProvider sp) =>
+            sp.GetRequiredService<IConfiguration>().GetConnectionString("Default");
+
+        if (string.Equals(databaseProvider, "Postgres", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddDbContext<AppDbContext, PostgresAppDbContext>((sp, options) =>
+                options.UseNpgsql(PostgresAppDbContext.NormalizeConnectionString(ConnectionString(sp)),
+                    npgsql => npgsql.EnableRetryOnFailure()));
+        }
+        else
+        {
+            services.AddDbContext<AppDbContext>((sp, options) =>
+                options.UseSqlServer(ConnectionString(sp)));
+        }
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.Section)

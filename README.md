@@ -254,6 +254,30 @@ Demo accounts, all with password `Passw0rd!`: `admin@marketnest.dev`, `seller@ma
 To use a different SQL Server, change `ConnectionStrings:Default` in
 `backend/src/MarketNest.Api/appsettings.Development.json`.
 
+### Deployment
+
+| Part | Host | How |
+|---|---|---|
+| API | Render (free web service, Docker) | `render.yaml` Blueprint builds `backend/Dockerfile` |
+| Database | Render PostgreSQL (free) | Created by the same Blueprint |
+| Storefront | Vercel (Hobby) | Root directory `frontend`, env var `API_URL` = the Render API URL |
+
+The API runs on SQL Server locally and on PostgreSQL in production: set `Database:Provider` to
+`Postgres` and it uses `PostgresAppDbContext` and its own migrations in `Persistence/Migrations/Postgres`.
+After changing the model, add a migration for each provider:
+
+```bash
+cd backend
+dotnet ef migrations add <Name> --context AppDbContext --output-dir Persistence/Migrations \
+  --project src/MarketNest.Infrastructure --startup-project src/MarketNest.Api
+Database__Provider=Postgres ConnectionStrings__Default="Host=localhost;Database=x;Username=x;Password=x" \
+dotnet ef migrations add <Name>Postgres --context PostgresAppDbContext --output-dir Persistence/Migrations/Postgres \
+  --project src/MarketNest.Infrastructure --startup-project src/MarketNest.Api
+```
+
+Free-plan limits: the API sleeps after 15 minutes idle (the first request then takes about a minute), and
+Render's free database expires 30 days after creation.
+
 ### Build status
 
 | Area | Status |

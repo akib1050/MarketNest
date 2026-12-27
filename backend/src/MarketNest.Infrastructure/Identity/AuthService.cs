@@ -150,8 +150,8 @@ public class IdentityService(UserManager<AppUser> users, AppDbContext db) : IIde
         var query = db.Users.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim();
-            query = query.Where(u => u.Email!.Contains(term) || u.FullName.Contains(term));
+            var term = search.Trim().ToLower();
+            query = query.Where(u => u.Email!.ToLower().Contains(term) || u.FullName.ToLower().Contains(term));
         }
 
         var total = await query.CountAsync(ct);

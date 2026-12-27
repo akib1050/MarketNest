@@ -4,12 +4,27 @@ using MarketNest.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace MarketNest.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
+/// <summary>
+/// The SQL Server model, used for local development and tests. <see cref="PostgresAppDbContext"/> adapts it
+/// for PostgreSQL in production; each keeps its own migrations.
+/// </summary>
+public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>, IAppDbContext
 {
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    protected AppDbContext(DbContextOptions options) : base(options) { }
+
+    /// <summary>SQL for the non-negative stock check, in the provider's identifier quoting.</summary>
+    protected virtual string StockCheckSql => "[Stock] >= 0";
+
+    /// <summary>Maps the optimistic-concurrency token on product variants.</summary>
+    protected virtual void ConfigureVariantConcurrency(EntityTypeBuilder<ProductVariant> variant) =>
+        variant.Property(x => x.RowVersion).IsRowVersion();
+
     public DbSet<SellerProfile> Sellers => Set<SellerProfile>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
@@ -67,8 +82,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.Property(x => x.Sku).HasMaxLength(64);
             e.Property(x => x.Name).HasMaxLength(100);
-            e.Property(x => x.RowVersion).IsRowVersion();
-            e.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Stock", "[Stock] >= 0"));
+            ConfigureVariantConcurrency(e);
+            e.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Stock", StockCheckSql));
         });
 
         b.Entity<ProductImage>().Property(x => x.Url).HasMaxLength(1000);

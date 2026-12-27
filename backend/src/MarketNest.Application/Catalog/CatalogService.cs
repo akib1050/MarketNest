@@ -54,9 +54,11 @@ public class CatalogService(IAppDbContext db)
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = query.Search.Trim();
+            // Lower-casing both sides keeps search case-insensitive on PostgreSQL, whose default collation is not.
+            var term = query.Search.Trim().ToLower();
             products = products.Where(p =>
-                p.Name.Contains(term) || p.Description.Contains(term) || (p.Brand != null && p.Brand.Contains(term)));
+                p.Name.ToLower().Contains(term) || p.Description.ToLower().Contains(term)
+                || (p.Brand != null && p.Brand.ToLower().Contains(term)));
         }
 
         if (!string.IsNullOrWhiteSpace(query.Category))
