@@ -1,10 +1,12 @@
-# Render Blueprint: the API (Docker, free plan) and its PostgreSQL database.
-# The storefront is deployed separately on Vercel with API_URL set to this service's URL.
+# Render Blueprint for the API (Docker, free plan).
+# The database is a free Neon PostgreSQL (created through the Vercel Marketplace), and the storefront is
+# deployed on Vercel with API_URL set to this service's URL.
 services:
   - type: web
     name: marketnest-api
     runtime: docker
     plan: free
+    region: singapore
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /health
@@ -14,10 +16,9 @@ services:
     envVars:
       - key: Database__Provider
         value: Postgres
+      # Neon's unpooled connection URL (postgresql://...). Entered in the Render dashboard, never committed.
       - key: ConnectionStrings__Default
-        fromDatabase:
-          name: marketnest-db
-          property: connectionString
+        sync: false
       - key: Jwt__Key
         generateValue: true
       - key: Database__MigrateOnStartup
@@ -27,9 +28,3 @@ services:
       # Every request arrives through Vercel's proxy, so many users share a few client IPs.
       - key: RateLimits__AuthPerMinute
         value: "300"
-
-databases:
-  - name: marketnest-db
-    plan: free
-    databaseName: marketnest
-    user: marketnest

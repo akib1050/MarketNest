@@ -259,7 +259,7 @@ To use a different SQL Server, change `ConnectionStrings:Default` in
 | Part | Host | How |
 |---|---|---|
 | API | Render (free web service, Docker) | `render.yaml` Blueprint builds `backend/Dockerfile` |
-| Database | Render PostgreSQL (free) | Created by the same Blueprint |
+| Database | Neon PostgreSQL (free, via the Vercel Marketplace) | Its unpooled URL goes in the Render env var `ConnectionStrings__Default` |
 | Storefront | Vercel (Hobby) | Root directory `frontend`, env var `API_URL` = the Render API URL |
 
 The API runs on SQL Server locally and on PostgreSQL in production: set `Database:Provider` to
@@ -275,8 +275,7 @@ dotnet ef migrations add <Name>Postgres --context PostgresAppDbContext --output-
   --project src/MarketNest.Infrastructure --startup-project src/MarketNest.Api
 ```
 
-Free-plan limits: the API sleeps after 15 minutes idle (the first request then takes about a minute), and
-Render's free database expires 30 days after creation.
+Free-plan limit: the API sleeps after 15 minutes idle, and the first request then takes about a minute.
 
 ### Build status
 
